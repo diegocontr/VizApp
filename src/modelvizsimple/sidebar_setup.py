@@ -102,9 +102,7 @@ def select_config(loaded_json_data, config_labels, analysis_explanations, global
     # This uses the 'df' configuration to find relevant targets
     df_config = data_retrieval_config["df"]
     df_source_dict_name = df_config["source_dict_key"]
-    df_key_params_for_target_filtering = [
-        p for p in df_config["key_params"] if p != "ref"
-    ]  # Exclude 'ref'
+    df_key_params_for_target_filtering = [p for p in df_config["key_params"] if p != "ref"]  # Exclude 'ref'
 
     potential_targets = set()
     if df_source_dict_name in loaded_json_data:

@@ -21,9 +21,7 @@ def display_dataframes(
         for t in selected_targets:
             st.subheader(f"Target: {t}")
 
-            t_df = get_dataframe_from_json_entrypoint(
-                loaded_json_data, "df", selected_params, t, data_retrieval_config
-            )
+            t_df = get_dataframe_from_json_entrypoint(loaded_json_data, "df", selected_params, t, data_retrieval_config)
             if t_df is None:
                 t_df = pd.DataFrame()
 

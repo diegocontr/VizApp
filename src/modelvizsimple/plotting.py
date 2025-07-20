@@ -1,5 +1,4 @@
 # filepath: /home/diego/Dropbox/DropboxGit/VizApp/src/modelvizsimple/plotting.py
-import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 from plotly.subplots import make_subplots
@@ -28,7 +27,7 @@ def create_figure(
 
     num_targets = len(selected_targets)
     bar_width = 0.8  # The total width for a group of bars
-    bar_padding = 0.1 # Padding between bricks
+    bar_padding = 0.1  # Padding between bricks
     brick_width = (bar_width / num_targets) - bar_padding if num_targets > 1 else bar_width
 
     for i, target in enumerate(selected_targets):
@@ -60,7 +59,7 @@ def create_figure(
         for _, row in df_sorted.iterrows():
             x_val, y_val = row["x"], int(row["y"])
             color = "red" if y_val > 0 else "green" if y_val < 0 else "grey"
-            
+
             if y_val > 0:
                 for j in range(1, y_val + 1):
                     x_points.append(x_val + offset)
@@ -109,7 +108,6 @@ def create_figure(
     for trace in fig_plotly.data:
         if trace.type == "bar":
             trace.hovertemplate = f"Level: %{{base_y}}<extra>{trace.name}</extra>"
-
 
     return fig_plotly, False  # No third subplot
 
