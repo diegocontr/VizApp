@@ -44,7 +44,7 @@ def select_config(loaded_json_data, config_labels, analysis_explanations, global
         "analysis",
         "column",
         "agg",
-        "ref",
+        # "ref",
         "group",
     ]  # These are the internal keys from data_retrieval_config
 
@@ -54,7 +54,7 @@ def select_config(loaded_json_data, config_labels, analysis_explanations, global
         "analysis": "analysis_type",
         "column": "column_to_analyse",
         "agg": "agg_function",
-        "ref": "reference",  # Assuming 'ref' in data maps to 'reference' for Var Y calc / dropdown label
+        # "ref": "reference",  # Assuming 'ref' in data maps to 'reference' for Var Y calc / dropdown label
         "group": "groupping",
         "target": "target",  # Though target is handled separately for multiselect
     }

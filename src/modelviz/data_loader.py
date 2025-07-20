@@ -23,20 +23,56 @@ def load_data_dict(filename):
     with open(filename, "r") as f:
         loaded_json_data = json.load(f)
 
-    # Process DataFrames within the structure (assuming they are in 'plot_data')
-    # This part might need to be more dynamic if DataFrames can be elsewhere.
+    # Process DataFrames within the structure based on new locations
+    # Process analysis_tables (entries are direct DataFrame JSON strings)
+    if "analysis_tables" in loaded_json_data:
+        analysis_tables_dict = loaded_json_data["analysis_tables"]
+        for key, entry in analysis_tables_dict.items():
+            if isinstance(entry, str):
+                # Entry is directly a DataFrame JSON string using 'records' orientation
+                try:
+                    analysis_tables_dict[key] = pd.read_json(StringIO(entry), orient="records")
+                except (ValueError, pd.errors.ParserError) as e:
+                    st.warning(f"Failed to parse DataFrame for key {key}: {e}")
+
+    # Process histogram_tables (entries are direct DataFrame JSON strings)
+    if "histogram_tables" in loaded_json_data:
+        histogram_tables_dict = loaded_json_data["histogram_tables"]
+        for key, entry in histogram_tables_dict.items():
+            if isinstance(entry, str):
+                # Entry is directly a DataFrame JSON string using 'records' orientation
+                try:
+                    histogram_tables_dict[key] = pd.read_json(StringIO(entry), orient="records")
+                except (ValueError, pd.errors.ParserError) as e:
+                    st.warning(f"Failed to parse DataFrame for key {key}: {e}")
+
+    # Process global_agg_tables if they contain DataFrames
+    if "global_agg_tables" in loaded_json_data:
+        global_agg_dict = loaded_json_data["global_agg_tables"]
+        for key, value in global_agg_dict.items():
+            if isinstance(value, str) and (value.startswith("[") or value.startswith("{")):
+                try:
+                    # Try to convert string to DataFrame using 'records' orientation
+                    global_agg_dict[key] = pd.read_json(StringIO(value), orient="records")
+                except (ValueError, pd.errors.ParserError):
+                    try:
+                        # Fallback to 'split' orientation for backward compatibility
+                        global_agg_dict[key] = pd.read_json(StringIO(value), orient="split")
+                    except (ValueError, pd.errors.ParserError):
+                        # If both fail, keep the original value
+                        pass
+
+    # Also handle the old structure for backward compatibility
     if "plot_data" in loaded_json_data:
         plot_data_dict = loaded_json_data["plot_data"]
         for _key, entry in plot_data_dict.items():
-            if "df" in entry and isinstance(entry["df"], str):
-                entry["df"] = pd.read_json(StringIO(entry["df"]), orient="split")
-            if "dfh" in entry and isinstance(entry["dfh"], str):
-                entry["dfh"] = pd.read_json(StringIO(entry["dfh"]), orient="split")
-            if "dfhg" in entry and isinstance(entry["dfhg"], str):
-                entry["dfhg"] = pd.read_json(StringIO(entry["dfhg"]), orient="split")
-
-    # Potentially process other dictionaries if they also contain stringified DataFrames
-    # based on a more complex config if needed in the future.
+            if isinstance(entry, dict):
+                if "df" in entry and isinstance(entry["df"], str):
+                    entry["df"] = pd.read_json(StringIO(entry["df"]), orient="split")
+                if "dfh" in entry and isinstance(entry["dfh"], str):
+                    entry["dfh"] = pd.read_json(StringIO(entry["dfh"]), orient="split")
+                if "dfhg" in entry and isinstance(entry["dfhg"], str):
+                    entry["dfhg"] = pd.read_json(StringIO(entry["dfhg"]), orient="split")
 
     return loaded_json_data
 

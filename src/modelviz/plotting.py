@@ -36,7 +36,11 @@ def create_figure(
     # within the 'selected_params' dict to get_dataframe_from_json_entrypoint.
 
     # Determine if we have a third subplot
-    add_third_subplot = selected_group != "all" and selected_group is not None  # Ensure group is not None
+    add_third_subplot = (
+        selected_group != "all"
+        and selected_group is not None
+        and selected_group != "None"  # Ensure group is not None or "None" string
+    )
 
     # Get figure size from configuration
     fig_width, fig_height = config_labels["plot"]["fig_size"]
@@ -175,9 +179,9 @@ def create_figure(
         y_max_val = df_sorted["y"].max()  # Renamed to avoid conflict
 
         if var_y_type == "min":
-            var_y = 100 * (df_sorted["y"] - y_min_val) / y_min_val if y_min_val != 0 else 0
+            var_y = 100 * (df_sorted["y"] - y_min_val) / y_min_val
         elif var_y_type == "max":
-            var_y = 100 * (df_sorted["y"] - y_max_val) / y_max_val if y_max_val != 0 else 0
+            var_y = 100 * (df_sorted["y"] - y_max_val) / y_max_val
         elif y0 is not None and y0 != 0:
             var_y = 100 * (df_sorted["y"] - y0) / y0
         else:  # y0 is None or zero
@@ -203,6 +207,8 @@ def create_figure(
                 col=1,
                 secondary_y=False,
             )
+            # print("var_y:", var_y)  # Debugging line to check var_y values
+            # print("group_df.index:", group_df.index)  # Debugging line to check group_df indices
             var_y_group = var_y[group_df.index]
             fig_plotly.add_trace(
                 go.Scatter(

@@ -63,19 +63,39 @@ custom_xticks = {
 
 data_retrieval_config = {
     "df": {
-        "source_dict_key": "plot_data",  # Key in the main loaded JSON where this data resides
-        "data_field_in_entry": "df",  # Key within the entry that holds the DataFrame
-        "key_params": ["db", "analysis", "column", "agg", "ref", "group", "target"],
+        "source_dict_key": "analysis_tables",  # Moved from plot_data to analysis_tables
+        "data_field_in_entry": None,  # Data is stored directly as DataFrame, not in sub-field
+        "key_params": [
+            "agg",
+            "analysis",
+            "column",
+            "db",
+            "group",
+            "ref",
+            "target",
+        ],  # All params as seen in actual keys
+        "fixed_params": {},  # No fixed parameters - all come from user selection
+        "key_generator_type": "full",  # Uses all key_params with preserve_types=True
     },
     "dfh": {
-        "source_dict_key": "plot_data",
-        "data_field_in_entry": "dfh",
-        "key_params": ["db", "analysis", "column", "agg", "ref", "group", "target"],  # Parameters to build the key
-        # "fixed_params": {"group": None} # Hardcoded parameters for this key
+        "source_dict_key": "histogram_tables",  # Moved from plot_data to histogram_tables
+        "data_field_in_entry": None,  # Data is stored directly as DataFrame, not in sub-field
+        "key_params": ["column", "group"],  # Only column and group params for histogram data
+        "fixed_params": {"group": "None"},  # Fixed group parameter as string "None"
+        "key_generator_type": "simple",  # Uses simplified key generation
     },
     "dfhg": {
-        "source_dict_key": "plot_data",
-        "data_field_in_entry": "dfhg",
-        "key_params": ["db", "analysis", "column", "agg", "ref", "group", "target"],
+        "source_dict_key": "histogram_tables",  # Moved from plot_data to histogram_tables
+        "data_field_in_entry": None,  # Data is stored directly as DataFrame, not in sub-field
+        "key_params": ["column", "group"],  # Column and group params for grouped histogram
+        "fixed_params": {},  # No fixed parameters for dfhg - group comes from user selection
+        "key_generator_type": "simple",  # Uses simplified key generation
+    },
+    "global_data": {
+        "source_dict_key": "global_agg_tables",  # New global data section
+        "data_field_in_entry": None,  # Direct access, no sub-field
+        "key_params": [],  # No key generation needed for global data
+        "fixed_params": {},
+        "key_generator_type": "none",  # No key generation
     },
 }

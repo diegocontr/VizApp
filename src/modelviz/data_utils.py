@@ -12,7 +12,7 @@ def get_dataframe_from_json_entrypoint(
 
     Args:
         loaded_json_data (dict): The fully loaded JSON data.
-        data_type (str): Type of data to retrieve ('df', 'dfh', 'dfhg').
+        data_type (str): Type of data to retrieve ('df', 'dfh', 'dfhg', 'global_data').
         current_selection_params (dict): Current user selections from sidebar.
         target_override (str or None): Specific target for 'df' or 'dfhg', or None.
                                        For 'dfh', target might be ignored or taken from key_params.
@@ -30,36 +30,51 @@ def get_dataframe_from_json_entrypoint(
     data_field_name = config_for_type["data_field_in_entry"]
     key_param_names = config_for_type["key_params"]
     fixed_params = config_for_type.get("fixed_params", {})
+    key_generator_type = config_for_type.get("key_generator_type", "full")
 
-    # Build the parameters for key generation from current_selection_params
-    key_gen_params = {p: current_selection_params[p] for p in key_param_names if p in current_selection_params}
+    # Handle global data differently (no key generation needed)
+    if key_generator_type == "none":
+        if source_dict_name not in loaded_json_data:
+            st.error(f"Source dictionary '{source_dict_name}' not found in loaded data.")
+            return pd.DataFrame()
+        return loaded_json_data[source_dict_name]
 
-    # Apply fixed parameters, potentially overriding selections
-    key_gen_params.update(fixed_params)
+    # Build the parameters for key generation based on the key generator type
+    if key_generator_type == "full":
+        # Full key generation: key = key_generator(key_params, preserve_types=True)
+        key_gen_params = {p: current_selection_params[p] for p in key_param_names if p in current_selection_params}
+        # Apply fixed parameters
+        key_gen_params.update(fixed_params)
+        # Override target if provided
+        if target_override is not None and "target" in key_param_names:
+            key_gen_params["target"] = target_override
 
-    # Override target if provided (typically for 'df' and 'dfhg' when iterating targets)
-    if target_override is not None and "target" in key_param_names:
-        key_gen_params["target"] = target_override
-    elif (
-        "target" in key_param_names
-        and "target" not in key_gen_params
-        and "targets" in current_selection_params
-        and current_selection_params["targets"]
-    ):
-        # For types like 'dfh' that might use a single target from the list if not fixed
-        if data_type == "dfh":  # dfh usually uses the first target or a global one
-            key_gen_params["target"] = current_selection_params["targets"][0]
+        data_key = key_generator(key_gen_params, preserve_types=True)
 
-    # Ensure all parameters required for the key are present
-    for p_name in key_param_names:
-        if p_name not in key_gen_params:
-            # This could be an issue if a param is essential for the key and not provided.
-            # For example, if 'column' is in key_params but somehow missing from selections.
-            # key_generator might produce an incomplete key or error.
-            # st.warning(f"Parameter '{p_name}' required for '{data_type}' key is missing from selections.")
-            pass  # Allow key_generator to handle missing keys if it's designed to
+    elif key_generator_type == "simple":
+        # Simple key generation based on specific patterns
+        if data_type == "dfh":
+            # key_dfh = key_generator({'column': task['column'], 'group': "None"}, preserve_types=True)
+            key_gen_params = {"column": current_selection_params.get("column")}
+            key_gen_params.update(fixed_params)  # This will add 'group': "None"
+            data_key = key_generator(key_gen_params, preserve_types=True)
 
-    data_key = key_generator(key_gen_params, preserve_types=True)
+        elif data_type == "dfhg":
+            # key_dfhg = key_generator({'column': task['column'], 'group': str(task['group'])}, preserve_types=True)
+            key_gen_params = {
+                "column": current_selection_params.get("column"),
+                "group": str(current_selection_params.get("group", "")),
+            }
+            key_gen_params.update(fixed_params)
+            data_key = key_generator(key_gen_params, preserve_types=True)
+
+        else:
+            st.error(f"Simple key generation not defined for data type '{data_type}'.")
+            return pd.DataFrame()
+
+    else:
+        st.error(f"Unknown key generator type '{key_generator_type}' for data type '{data_type}'.")
+        return pd.DataFrame()
 
     if source_dict_name not in loaded_json_data:
         st.error(f"Source dictionary '{source_dict_name}' not found in loaded data.")
@@ -70,11 +85,15 @@ def get_dataframe_from_json_entrypoint(
     if data_key not in source_dict:
         st.warning(
             f"Data key '{data_key}' not found in source dictionary '{source_dict_name}'. "
-            f"Available keys: {list(source_dict.keys())}"
+            f"Available keys: {list(source_dict.keys())[:10]}..."  # Show only first 10 keys
         )
         return pd.DataFrame()  # Return empty DataFrame to avoid downstream errors
 
     entry = source_dict[data_key]
+
+    # If data_field_name is None, return the entry directly (for global data)
+    if data_field_name is None:
+        return entry
 
     if data_field_name not in entry:
         # st.warning(
