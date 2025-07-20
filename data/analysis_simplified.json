@@ -1,0 +1,27 @@
+{
+  "meta_data": {
+    "created_at": "2025-07-20T17:22:19.768855",
+    "notebook": "PDP_Analysis_Tool_Simplified",
+    "description": "Simplified analysis with 11 levels (-5 to 5)",
+    "level_step_percentage": 0.02,
+    "n_steps": 5,
+    "level_range": [
+      -5,
+      5
+    ],
+    "global_means_used": {},
+    "features_analyzed": [
+      "feature_A_uniform0-4",
+      "feature_B_uniform10-50",
+      "feature_C_choice0-3",
+      "feature_D_uniform100-500",
+      "feature_E_choice5-9"
+    ],
+    "model_outputs": [
+      "out1",
+      "out2"
+    ],
+    "n_simplified_tables": 0
+  },
+  "analysis_tables": {}
+}
