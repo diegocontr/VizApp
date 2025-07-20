@@ -5,6 +5,7 @@ import streamlit as st
 from plotly.subplots import make_subplots
 
 from .data_utils import get_dataframe_from_json_entrypoint  # Import from data_utils
+from .variation import calculate_variation
 
 
 # This is the refactored create_figure function.
@@ -32,6 +33,7 @@ def create_figure(
     selected_targets = selected_params.get("targets", [])  # Ensure 'targets' is the key used in selected_params
     var_y_type = selected_params.get("var_y_type")
     y0 = selected_params.get("y0")
+    ref_target = selected_params.get("ref_target")
     # Other parameters like selected_db, selected_analysis, etc., are implicitly passed
     # within the 'selected_params' dict to get_dataframe_from_json_entrypoint.
 
@@ -154,6 +156,22 @@ def create_figure(
     # A line index to differentiate line colors for each target-group combination
     line_index = 0
 
+    # Prepare reference series if needed
+    y_ref_series = None
+    if ref_target:  # This is now the primary condition for target-based variation
+        ref_df = get_dataframe_from_json_entrypoint(
+            loaded_json_data,
+            "df",
+            selected_params,
+            ref_target,
+            data_retrieval_config,
+        )
+        if ref_df is not None and not ref_df.empty:
+            ref_df_sorted = ref_df.sort_values(by=["group", "x"])
+            y_ref_series = ref_df_sorted.set_index("x")["y"]
+        else:
+            st.warning(f"Reference target '{ref_target}' data not found. Variation calculation may be affected.")
+
     # Loop over selected targets to plot line data
     for target in selected_targets:
         df = get_dataframe_from_json_entrypoint(
@@ -175,20 +193,6 @@ def create_figure(
 
         df_sorted = df.sort_values(by=["group", "x"])
 
-        y_min_val = df_sorted["y"].min()  # Renamed to avoid conflict
-        y_max_val = df_sorted["y"].max()  # Renamed to avoid conflict
-
-        if var_y_type == "min":
-            var_y = 100 * (df_sorted["y"] - y_min_val) / y_min_val
-        elif var_y_type == "max":
-            var_y = 100 * (df_sorted["y"] - y_max_val) / y_max_val
-        elif y0 is not None and y0 != 0:
-            var_y = 100 * (df_sorted["y"] - y0) / y0
-        else:  # y0 is None or zero
-            var_y = pd.Series([0] * len(df_sorted["y"]), index=df_sorted.index)  # Default to zero variation
-            if y0 == 0 and var_y_type not in ["min", "max"]:
-                st.warning(f"y0 is zero for var_y calculation (type: {var_y_type}). Setting Var Y to 0.")
-
         unique_groups_data = df_sorted["group"].unique()
 
         for g_val in unique_groups_data:  # Renamed g to g_val
@@ -207,9 +211,11 @@ def create_figure(
                 col=1,
                 secondary_y=False,
             )
-            # print("var_y:", var_y)  # Debugging line to check var_y values
-            # print("group_df.index:", group_df.index)  # Debugging line to check group_df indices
-            var_y_group = var_y[group_df.index]
+
+            # Calculate variation for the group
+            group_y_series = group_df.set_index("x")["y"]
+            var_y_group = calculate_variation(group_y_series, var_y_type, y0, y_ref_series)
+
             fig_plotly.add_trace(
                 go.Scatter(
                     x=group_df["x"],

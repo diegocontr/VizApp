@@ -149,18 +149,32 @@ def select_config(loaded_json_data, config_labels, analysis_explanations, global
         st.warning("Please select at least one target.")
         st.stop()
 
+    # Widget to select a reference target, with 'None' as the default
+    ref_target_options = ["None"] + filtered_targets_list
+    ref_target = st.sidebar.selectbox(
+        "Select Reference Target (for Var Y)",
+        ref_target_options,
+        index=0,  # Default to 'None'
+        help="Select a target for variation calculation. If 'None', use the reference type below.",
+    )
+    selected_params_dict["ref_target"] = ref_target if ref_target != "None" else None
+
     dictionary_aggregated_values = global_settings.get("dictionary_aggregated_values", {})
     var_y_options = ["min", "max"] + list(dictionary_aggregated_values.keys())
-    # The 'reference' dropdown for var_y_type might need its own specific handling
-    # if its label/help key in config_labels is different from what 'ref' maps to.
-    # Current config_labels["menus"]["reference"] is "Select Reference"
-    # Current config_labels["help"]["reference"] is "Select the reference type for Var Y calculation."
-    # This seems appropriate for the var_y_type dropdown.
-    var_y_type_label_key = "reference"  # Directly using the key from config_labels for this specific dropdown
-    var_y_type = st.sidebar.selectbox(
-        config_labels["menus"][var_y_type_label_key], var_y_options, help=config_labels["help"][var_y_type_label_key]
-    )
-    selected_params_dict["var_y_type"] = var_y_type
-    selected_params_dict["y0"] = dictionary_aggregated_values.get(var_y_type)
+    var_y_type_label_key = "reference"
+
+    # The var_y_type dropdown is now conditional
+    if selected_params_dict["ref_target"] is None:
+        var_y_type = st.sidebar.selectbox(
+            config_labels["menus"][var_y_type_label_key],
+            var_y_options,
+            help=config_labels["help"][var_y_type_label_key],
+        )
+        selected_params_dict["var_y_type"] = var_y_type
+        selected_params_dict["y0"] = dictionary_aggregated_values.get(var_y_type)
+    else:
+        # If a ref_target is selected, the variation type is implicitly 'target'
+        selected_params_dict["var_y_type"] = "target"
+        selected_params_dict["y0"] = None
 
     return selected_params_dict
